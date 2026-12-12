@@ -1,0 +1,47 @@
+groups:
+  - name: service-health
+    rules:
+      - alert: ServiceTargetDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "payments API scrape target is unavailable"
+          description: "Prometheus cannot scrape the payments API metrics endpoint."
+
+      - alert: ServiceHighHTTP5xxRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "payments API has an elevated HTTP 5xx rate"
+          description: "More than 5% of observed HTTP responses were 5xx during the last five minutes."
+
+      - alert: ServiceHighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "payments API p95 latency is above one second"
+          description: "The p95 request latency exceeded one second for five minutes."
+
+      - alert: PlatformObservabilityTargetDown
+        expr: up{job=~"api|alloy"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "payments API or Alloy target is unavailable"
+          description: "A platform observability scrape target is down."

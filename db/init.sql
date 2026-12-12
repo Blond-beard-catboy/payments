@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS service_records (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
